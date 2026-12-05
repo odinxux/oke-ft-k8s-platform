@@ -16,7 +16,7 @@ sources:
 
 # Only touch records in this zone.
 domainFilters:
-  - 
+  - odinux.org
 
 # upsert-only: create/update but never delete. Switch to "sync" once you trust it
 # (sync deletes only records it owns, tracked through TXT records with the owner id below).

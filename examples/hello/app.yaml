@@ -42,10 +42,10 @@ metadata:
 spec:
   ingressClassName: traefik
   tls:
-    - hosts: [hello.]
+    - hosts: [hello.odinux.org]
       secretName: hello-tls
   rules:
-    - host: hello.
+    - host: hello.odinux.org
       http:
         paths:
           - path: /
