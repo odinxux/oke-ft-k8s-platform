@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  sources:
+    - repoURL: https://traefik.github.io/charts
+      chart: traefik
+      # Traefik's chart changes values between majors: read the release notes before bumping the major.
+      targetRevision: ">=37.0.0 <38.0.0"
+      helm:
+        releaseName: traefik
+        valueFiles:
+          - $values/values/traefik.yaml
+    - repoURL: https://github.com/odinxux/k8s-platform.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: traefik
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

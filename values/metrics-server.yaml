@@ -1,0 +1,8 @@
+# metrics-server: powers `kubectl top` and HorizontalPodAutoscalers.
+resources:
+  requests: { cpu: 20m, memory: 64Mi }
+  limits: { memory: 128Mi }
+
+# If `kubectl top nodes` fails with x509 errors talking to kubelets, uncomment:
+# args:
+#   - --kubelet-insecure-tls

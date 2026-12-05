@@ -1,0 +1,57 @@
+# Traefik: the single entry point for HTTP(S) traffic into the cluster.
+
+deployment:
+  replicas: 2
+
+# Spread the two replicas over the two nodes.
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+
+ingressClass:
+  enabled: true
+  isDefaultClass: true
+
+providers:
+  kubernetesCRD:
+    enabled: true
+  kubernetesIngress:
+    enabled: true
+    # Write the NLB public IP into Ingress status, so external-dns knows which IP to publish.
+    publishedService:
+      enabled: true
+
+ports:
+  web:
+    # Fixed NodePorts: must match the security list rules in 01_k8s_cluster/modules/networking/security.tf
+    nodePort: 30080
+  websecure:
+    nodePort: 30443
+
+# Redirect all HTTP to HTTPS (":443" = the public port, not Traefik's internal 8443).
+additionalArguments:
+  - --entryPoints.web.http.redirections.entryPoint.to=:443
+  - --entryPoints.web.http.redirections.entryPoint.scheme=https
+  - --entryPoints.web.http.redirections.entryPoint.permanent=true
+
+service:
+  type: LoadBalancer
+  annotations:
+    # Network Load Balancer = Always Free. Without this OKE creates a (flexible) Load Balancer instead.
+    oci.oraclecloud.com/load-balancer-type: "nlb"
+    # We manage the security list rules in Terraform, not the cloud controller.
+    oci-network-load-balancer.oraclecloud.com/security-list-management-mode: "None"
+    # Keep the real client IP (shows up in logs / X-Forwarded-For).
+    oci-network-load-balancer.oraclecloud.com/is-preserve-source: "true"
+  spec:
+    externalTrafficPolicy: Local
+
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 256Mi }

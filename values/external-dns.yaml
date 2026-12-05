@@ -1,0 +1,33 @@
+# external-dns: creates Cloudflare DNS records for Ingress hosts (and annotated Services).
+
+provider:
+  name: cloudflare
+
+env:
+  - name: CF_API_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: cloudflare-api-token   # synced from OCI Vault by config/externalsecret-cloudflare.yaml
+        key: api-token
+
+sources:
+  - ingress
+  - service
+
+# Only touch records in this zone.
+domainFilters:
+  - 
+
+# upsert-only: create/update but never delete. Switch to "sync" once you trust it
+# (sync deletes only records it owns, tracked through TXT records with the owner id below).
+policy: upsert-only
+registry: txt
+txtOwnerId: odinux-oke
+
+# To put Cloudflare's proxy (orange cloud) in front of every record:
+# extraArgs:
+#   - --cloudflare-proxied
+
+resources:
+  requests: { cpu: 10m, memory: 32Mi }
+  limits: { memory: 128Mi }
