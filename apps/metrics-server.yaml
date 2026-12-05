@@ -15,7 +15,7 @@ spec:
         releaseName: metrics-server
         valueFiles:
           - $values/values/metrics-server.yaml
-    - repoURL: https://github.com/odinxux/k8s-platform.git
+    - repoURL: https://github.com/odinxux/oke-ft-k8s-platform.git
       targetRevision: main
       ref: values
   destination:
