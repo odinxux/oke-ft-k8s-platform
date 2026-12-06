@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: hello
-          image: traefik/whoami:latest   # multi-arch, runs on the ARM nodes
+          image: traefik/whoami:v1.12.0   # multi-arch, runs on the ARM nodes
           ports:
             - containerPort: 80
           resources:
