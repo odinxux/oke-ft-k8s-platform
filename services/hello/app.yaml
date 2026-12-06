@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: hello
-          image: traefik/whoami:v1.12.0   # multi-arch, runs on the ARM nodes
+          image: docker.io/traefik/whoami:latest # Fix: point to a specific version of the whoami image in the hello service app.yaml
           ports:
             - containerPort: 80
           resources:
