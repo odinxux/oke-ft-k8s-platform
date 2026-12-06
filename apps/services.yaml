@@ -21,7 +21,7 @@ spec:
     metadata:
       name: "{{ .path.basename }}"
     spec:
-      project: default
+      project: services
       source:
         repoURL: https://github.com/odinxux/oke-ft-k8s-platform.git
         targetRevision: main
