@@ -38,7 +38,7 @@ metadata:
   name: hello
   annotations:
     # Switch to letsencrypt-prod once the staging cert is issued fine.
-    cert-manager.io/cluster-issuer: letsencrypt-staging
+    cert-manager.io/cluster-issuer: letsencrypt-prod
 spec:
   ingressClassName: traefik
   tls:
