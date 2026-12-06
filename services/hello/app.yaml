@@ -1,0 +1,57 @@
+# Smoke test for the whole chain: copy this folder to services/hello, commit, push.
+# ArgoCD deploys it -> Traefik routes it -> external-dns creates hello.<domain> in Cloudflare
+# -> cert-manager gets a (staging) certificate. Then open https://hello.<domain>
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: hello }
+  template:
+    metadata:
+      labels: { app: hello }
+    spec:
+      containers:
+        - name: hello
+          image: traefik/whoami:latest   # multi-arch, runs on the ARM nodes
+          ports:
+            - containerPort: 80
+          resources:
+            requests: { cpu: 5m, memory: 16Mi }
+            limits: { cpu: 10m, memory: 32Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello
+spec:
+  selector: { app: hello }
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hello
+  annotations:
+    # Switch to letsencrypt-prod once the staging cert is issued fine.
+    cert-manager.io/cluster-issuer: letsencrypt-staging
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [hello.odinux.org]
+      secretName: hello-tls
+  rules:
+    - host: hello.odinux.org
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hello
+                port:
+                  number: 80
