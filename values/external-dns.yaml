@@ -20,7 +20,7 @@ domainFilters:
 
 # upsert-only: create/update but never delete. Switch to "sync" once you trust it
 # (sync deletes only records it owns, tracked through TXT records with the owner id below).
-policy: upsert-only
+policy: sync
 registry: txt
 txtOwnerId: odinux-oke
 
