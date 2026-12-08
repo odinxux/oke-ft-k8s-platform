@@ -1,0 +1,25 @@
+# Tailscale operator OAuth client, from OCI Vault -> Secret "operator-oauth" (the name the chart expects).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tailscale
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: operator-oauth
+  namespace: tailscale
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: oci-vault
+  target:
+    name: operator-oauth
+  data:
+    - secretKey: client_id
+      remoteRef:
+        key: tailscale-oauth-client-id
+    - secretKey: client_secret
+      remoteRef:
+        key: tailscale-oauth-client-secret

@@ -1,0 +1,18 @@
+# ArgoCD UI on the tailnet only: https://argocd.<your-tailnet>.ts.net
+# TLS certificate is issued by Tailscale (needs MagicDNS + HTTPS enabled in the tailnet admin console).
+# Not exposed on the public NLB / Traefik at all.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd-tailscale
+  namespace: argocd
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: argocd-server
+      port:
+        number: 80
+  tls:
+    - hosts:
+        - argocd
