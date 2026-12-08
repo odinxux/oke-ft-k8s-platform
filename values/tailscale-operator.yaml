@@ -1,0 +1,24 @@
+# Tailscale Kubernetes operator.
+# OAuth credentials come from the "operator-oauth" Secret (synced from OCI Vault by config/tailscale-oauth.yaml),
+# so nothing secret is set here.
+
+operatorConfig:
+  hostname: oke-operator
+  defaultTags:
+    - tag:k8s-operator
+  # Fully qualified names: OKE's CRI-O refuses short image names (short-name-mode = enforcing).
+  image:
+    repository: docker.io/tailscale/k8s-operator
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+proxyConfig:
+  image:
+    repository: docker.io/tailscale/tailscale
+  defaultTags: tag:k8s
+
+# Not using the operator's API server proxy: we route to the OKE private endpoint instead
+# (see tailscale/connector.yaml), so kubectl keeps using normal OCI auth.
+apiServerProxyConfig:
+  mode: "false"

@@ -1,0 +1,17 @@
+# Subnet router: makes the OKE API private endpoint reachable from your tailnet.
+# kubectl then uses the PRIVATE endpoint with the same OCI token auth as today,
+# and port 6443 can be closed to the internet (01_k8s_cluster: api_allowed_cidrs = []).
+#
+# 10.0.1.164 = the cluster's private endpoint (oci ce cluster get ... endpoints.private-endpoint).
+# Only this one IP is advertised, so it can't clash with your home LAN.
+apiVersion: tailscale.com/v1alpha1
+kind: Connector
+metadata:
+  name: oke-api
+spec:
+  hostname: oke-api-router
+  tags:
+    - tag:k8s
+  subnetRouter:
+    advertiseRoutes:
+      - 10.0.1.164/32
