@@ -1,0 +1,34 @@
+# Grafana Kubernetes Monitoring (Alloy): cluster metrics, node metrics, events and pod logs
+# -> Grafana Cloud (stack "freetv"). No local Prometheus / no PVC.
+# Wave 3: after platform-config (wave 2) has created the grafana-cloud-* Secrets from OCI Vault.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: k8s-monitoring
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  project: platform
+  sources:
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: k8s-monitoring
+      targetRevision: ">=4.6.0 <5.0.0"
+      helm:
+        releaseName: k8s-monitoring
+        valueFiles:
+          - $values/values/k8s-monitoring.yaml
+    - repoURL: https://github.com/odinxux/oke-ft-k8s-platform.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff: { duration: 30s, factor: 2, maxDuration: 5m }

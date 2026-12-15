@@ -1,0 +1,90 @@
+# Grafana Kubernetes Monitoring Helm chart v4 -> Grafana Cloud stack "freetv".
+# Sized for the free tier: small collectors, default metric allow-lists (Grafana Cloud Free
+# limits active series - check Usage after the first sync).
+
+cluster:
+  name: odinux-free-k8s-cluster
+
+# Credentials come from Secrets created by config/externalsecret-grafana-cloud.yaml
+# (username fixed in git, token from OCI Vault). The chart does not create its own secrets.
+destinations:
+  grafana-cloud-metrics:
+    type: prometheus
+    url: https://prometheus-prod-65-prod-eu-west-2.grafana.net/api/prom/push
+    auth:
+      type: basic
+      usernameKey: username
+      passwordKey: password
+    secret:
+      create: false
+      name: grafana-cloud-metrics
+      namespace: monitoring
+
+  grafana-cloud-logs:
+    type: loki
+    url: https://logs-prod-012.grafana.net/loki/api/v1/push
+    auth:
+      type: basic
+      usernameKey: username
+      passwordKey: password
+    secret:
+      create: false
+      name: grafana-cloud-logs
+      namespace: monitoring
+
+# --- Features ---------------------------------------------------------------
+
+# Kubernetes objects (kube-state-metrics), kubelet, cAdvisor (pod CPU/memory).
+clusterMetrics:
+  enabled: true
+  collector: alloy-metrics
+
+# Node CPU / memory / disk / network (node-exporter), limited to what the
+# Grafana Cloud Linux node integration dashboards use.
+hostMetrics:
+  enabled: true
+  collector: alloy-metrics
+  linuxHosts:
+    enabled: true
+    metricsTuning:
+      useIntegrationAllowList: true
+
+# Kubernetes events (pod crashes, failed scheduling, OOMKilled, ...) as logs.
+clusterEvents:
+  enabled: true
+  collector: alloy-singleton
+
+# Logs of every pod in every namespace.
+podLogsViaLoki:
+  enabled: true
+  collector: alloy-logs
+
+# Scrape any pod/service annotated with k8s.grafana.com/scrape: "true"
+# (the ftvonb monitor's :8000/metrics will use this).
+annotationAutodiscovery:
+  enabled: true
+  collector: alloy-metrics
+
+# --- Collectors (Alloy instances) -------------------------------------------
+collectors:
+  alloy-metrics:
+    presets: [small, clustered, statefulset]
+  alloy-logs:
+    presets: [filesystem-log-reader, daemonset]
+    alloy:
+      resources:
+        requests: { cpu: 20m, memory: 64Mi }
+        limits: { memory: 256Mi }
+  alloy-singleton:
+    presets: [singleton]
+    alloy:
+      resources:
+        requests: { cpu: 10m, memory: 64Mi }
+        limits: { memory: 256Mi }
+
+# --- Backing services -------------------------------------------------------
+telemetryServices:
+  kube-state-metrics:
+    deploy: true
+  node-exporter:
+    deploy: true

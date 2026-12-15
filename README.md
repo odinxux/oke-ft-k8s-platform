@@ -14,6 +14,7 @@ apps/                      # root app-of-apps: one ArgoCD Application per compon
   traefik.yaml             # wave 1  ingress controller behind a free OCI Network Load Balancer
   platform-config.yaml     # wave 2  -> config/
   external-dns.yaml        # wave 3  Cloudflare DNS records from Ingress hosts
+  k8s-monitoring.yaml      # wave 3  Grafana Alloy: cluster/node metrics, events, pod logs -> Grafana Cloud
   services.yaml            # wave 10 ApplicationSet: one app per folder in services/
 values/                    # Helm values for each chart
 config/                    # ClusterSecretStore, ExternalSecrets, ClusterIssuers
@@ -63,6 +64,28 @@ Then copy `examples/hello` to `services/hello`, push, and open `https://hello.<d
 Create `services/<name>/` with manifests (or a `kustomization.yaml` / Helm chart), push. The ApplicationSet
 creates an ArgoCD app `<name>` in namespace `<name>`. For a public URL add an Ingress like the hello example.
 For secrets: create the secret in OCI Vault (the platform vault) and add an `ExternalSecret` pointing at `oci-vault`.
+
+## Monitoring (Grafana Cloud)
+
+`k8s-monitoring` (Grafana Kubernetes Monitoring chart v4, values in `values/k8s-monitoring.yaml`) sends
+cluster metrics (kube-state-metrics, kubelet, cAdvisor), node metrics (node-exporter), Kubernetes events
+and all pod logs to the Grafana Cloud stack **freetv**. Pods annotated `k8s.grafana.com/scrape: "true"`
+are scraped too. No local Prometheus and no PVC.
+
+Credentials: two OCI Vault secrets (placeholders created by `02_platform_bootstrap/vault.tf`),
+synced into namespace `monitoring` by `config/externalsecret-grafana-cloud.yaml`:
+
+| Vault secret | Grafana Cloud token scope |
+|---|---|
+| `grafana-cloud-metrics-token` | metrics:write |
+| `grafana-cloud-logs-token` | logs:write |
+
+```bash
+kubectl -n monitoring get externalsecret,secret      # SecretSynced, grafana-cloud-metrics/-logs
+kubectl -n monitoring get pods                       # alloy-metrics, alloy-logs (1 per node), alloy-singleton, kube-state-metrics, node-exporter
+```
+In Grafana: *Observability -> Kubernetes* (cluster `odinux-free-k8s-cluster`), Explore `{cluster="odinux-free-k8s-cluster"}` for logs.
+Check *Administration -> Usage* after the first day - Grafana Cloud Free limits active metric series.
 
 ## Free-tier budget notes
 
