@@ -1,0 +1,52 @@
+# ftvonb in the OKE cluster (namespace "ftvonb", deployed by the "services" ApplicationSet).
+# Images: one private Docker Hub repository, components told apart by tag prefix
+# (built by the ftvonb repo's release workflow on a vX.Y.Z tag).
+image:
+  repository: docker.io/odinxux/ftvonb-monitor
+  version: "2.7.1"            # release to run -> tags monitor-2.7.1 / smsreciver-2.7.1
+  pullPolicy: IfNotPresent
+
+# Pull secret for the private repository, built from OCI Vault secret "dockerhub-pull-token"
+# (Docker Hub access token, Read-only).
+dockerHub:
+  username: odinxux
+  vaultKey: dockerhub-pull-token
+
+# All sensitive settings come from ONE OCI Vault secret holding a JSON object, e.g.
+# {"RABBITMQ_USER": "...", "RABBITMQ_PASSWORD": "...", "TWILIO_ACCOUNT_SID": "...", ...}
+# Its keys become environment variables (the names AppConfig reads).
+appSecrets:
+  vaultKey: ftvonb-app-secrets
+
+# ---------------------------------------------------------------------------
+monitor:
+  # Start at 0: deploy RabbitMQ + smsreciver first, test the site from the cluster, stop the
+  # LOCAL monitor, then set 1. Never 2 - two monitors steal each other's SMS codes.
+  replicas: 0
+  # Non-secret settings (AppConfig field names, upper case). Secrets come from appSecrets.
+  env:
+    RUNNING_IN_CONTAINER: "true"
+    HEADLESS: "true"
+    HTTP_SERVER_PORT: "8000"
+    RABBITMQ_HOST: rabbitmq
+  resources:
+    requests: { cpu: 250m, memory: 768Mi }
+    limits: { memory: 2Gi }
+  shmSize: 1Gi                # Chromium needs a bigger /dev/shm than the 64Mi default
+
+smsreciver:
+  replicas: 1
+  host: sms.odinux.org        # Twilio webhook: https://sms.odinux.org/sms
+  clusterIssuer: letsencrypt-prod
+  env:
+    RABBITMQ_HOST: rabbitmq
+  resources:
+    requests: { cpu: 20m, memory: 96Mi }
+    limits: { memory: 256Mi }
+
+rabbitmq:
+  image: docker.io/library/rabbitmq:4-management   # official, amd64 + arm64
+  # No PVC (free tier): OTP codes are short-lived, the queue is declared by the apps on connect.
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 512Mi }
