@@ -1,0 +1,60 @@
+# The onboarding monitor (Playwright/Chromium): registration + cancellation runs, metrics on :8000.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monitor
+  labels: {{- include "ftvonb.labels" . | nindent 4 }}
+    app.kubernetes.io/name: monitor
+spec:
+  replicas: {{ .Values.monitor.replicas }}
+  # Recreate, never two at once: two monitors share the phone number and test card.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: monitor }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: monitor
+        app.kubernetes.io/part-of: ftvonb
+      annotations:
+        # scraped by k8s-monitoring (annotation autodiscovery) -> Grafana Cloud
+        k8s.grafana.com/scrape: "true"
+        k8s.grafana.com/metrics.portNumber: "8000"
+        k8s.grafana.com/job: ftvonb
+    spec:
+      imagePullSecrets:
+        - name: dockerhub-pull
+      containers:
+        - name: monitor
+          image: {{ include "ftvonb.image" (dict "root" . "component" "monitor") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - { name: metrics, containerPort: 8000 }
+          env:
+            {{- range $k, $v := .Values.monitor.env }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+          envFrom:
+            - secretRef: { name: ftvonb-app }      # sensitive settings (OCI Vault)
+          readinessProbe:
+            tcpSocket: { port: metrics }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          livenessProbe:
+            tcpSocket: { port: metrics }
+            initialDelaySeconds: 60
+            periodSeconds: 60
+            failureThreshold: 3
+          resources: {{- toYaml .Values.monitor.resources | nindent 12 }}
+          volumeMounts:
+            - { name: dshm, mountPath: /dev/shm }
+            - { name: debug, mountPath: /app/debug }
+            - { name: logs, mountPath: /app/logs }
+      volumes:
+        - name: dshm
+          emptyDir: { medium: Memory, sizeLimit: {{ .Values.monitor.shmSize }} }
+        - name: debug                     # failure screenshots (lost on restart; logs go to Loki)
+          emptyDir: { sizeLimit: 500Mi }
+        - name: logs
+          emptyDir: { sizeLimit: 200Mi }

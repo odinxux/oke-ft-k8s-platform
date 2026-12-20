@@ -1,0 +1,77 @@
+# SMS webhook: Twilio POSTs incoming SMS to https://<host>/sms -> RabbitMQ queue "sms".
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smsreciver
+  labels: {{- include "ftvonb.labels" . | nindent 4 }}
+    app.kubernetes.io/name: smsreciver
+spec:
+  replicas: {{ .Values.smsreciver.replicas }}
+  selector:
+    matchLabels: { app.kubernetes.io/name: smsreciver }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smsreciver
+        app.kubernetes.io/part-of: ftvonb
+    spec:
+      imagePullSecrets:
+        - name: dockerhub-pull
+      containers:
+        - name: smsreciver
+          image: {{ include "ftvonb.image" (dict "root" . "component" "smsreciver") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            {{- range $k, $v := .Values.smsreciver.env }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+            - name: RABBITMQ_USER
+              valueFrom: { secretKeyRef: { name: ftvonb-app, key: RABBITMQ_USER } }
+            - name: RABBITMQ_PASSWORD
+              valueFrom: { secretKeyRef: { name: ftvonb-app, key: RABBITMQ_PASSWORD } }
+          readinessProbe:
+            httpGet: { path: /sms, port: http }      # GET /sms answers 200
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /sms, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources: {{- toYaml .Values.smsreciver.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: smsreciver
+  labels: {{- include "ftvonb.labels" . | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/name: smsreciver }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+# Public HTTPS for Twilio only: just the /sms path is routed (replaces ngrok).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: smsreciver
+  labels: {{- include "ftvonb.labels" . | nindent 4 }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.smsreciver.clusterIssuer }}
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [{{ .Values.smsreciver.host }}]
+      secretName: smsreciver-tls
+  rules:
+    - host: {{ .Values.smsreciver.host }}
+      http:
+        paths:
+          - path: /sms
+            pathType: Exact
+            backend:
+              service:
+                name: smsreciver
+                port: { name: http }
