@@ -54,7 +54,7 @@ spec:
       volumes:
         - name: dshm
           emptyDir: { medium: Memory, sizeLimit: {{ .Values.monitor.shmSize }} }
-        - name: debug                     # failure screenshots (lost on restart; logs go to Loki)
+        - name: debug                     # failure screenshots: uploaded to the ftvonb-debug bucket, then deleted here
           emptyDir: { sizeLimit: 500Mi }
         - name: logs
           emptyDir: { sizeLimit: 200Mi }
