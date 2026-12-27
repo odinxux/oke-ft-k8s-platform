@@ -15,6 +15,8 @@ dockerHub:
 # All sensitive settings come from ONE OCI Vault secret holding a JSON object, e.g.
 # {"RABBITMQ_USER": "...", "RABBITMQ_PASSWORD": "...", "TWILIO_ACCOUNT_SID": "...", ...}
 # Its keys become environment variables (the names AppConfig reads).
+#   DEBUG_BUCKET_PAR_URL - write-only upload URL of the OCI bucket "ftvonb-debug" (failure
+#   screenshots); optional: without it screenshots only go to the pod's emptyDir.
 appSecrets:
   vaultKey: ftvonb-app-secrets
 
@@ -29,6 +31,10 @@ monitor:
     HEADLESS: "true"
     HTTP_SERVER_PORT: "8000"
     RABBITMQ_HOST: rabbitmq
+    # failure screenshots -> oci://ftvonb-debug/oke/<flow>/<date>/ (needs DEBUG_BUCKET_PAR_URL,
+    # monitor image >= the release with DebugUploader; older images ignore these)
+    DEBUG_OBJECT_PREFIX: oke
+    DEBUG_DELETE_LOCAL_AFTER_UPLOAD: "true"
   resources:
     requests: { cpu: 250m, memory: 768Mi }
     limits: { memory: 2Gi }
