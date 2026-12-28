@@ -98,3 +98,9 @@ Check *Administration -> Usage* after the first day - Grafana Cloud Free limits 
 
 Chart versions are semver ranges inside the current major. After the first successful sync, pin exact versions
 (ArgoCD shows the resolved version per app) so upgrades are deliberate commits.
+
+###V2.8.0
+app runs on the oci k8s cluster
+sms recevier listen at https://sms.odinux.org/sms
+
+local dec address https://probable-bison-finer.ngrok-free.app/sms stopped
