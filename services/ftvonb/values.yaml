@@ -24,7 +24,7 @@ appSecrets:
 monitor:
   # Start at 0: deploy RabbitMQ + smsreciver first, test the site from the cluster, stop the
   # LOCAL monitor, then set 1. Never 2 - two monitors steal each other's SMS codes.
-  replicas: 1
+  replicas: 0
   # Non-secret settings (AppConfig field names, upper case). Secrets come from appSecrets.
   env:
     RUNNING_IN_CONTAINER: "true"
