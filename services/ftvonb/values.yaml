@@ -3,7 +3,7 @@
 # (built by the ftvonb repo's release workflow on a vX.Y.Z tag).
 image:
   repository: docker.io/odinxux/ftvonb-monitor
-  version: "2.7.1"            # release to run -> tags monitor-2.7.1 / smsreciver-2.7.1
+  version: "2.8.0"            # release to run -> tags monitor-2.8.0 / smsreciver-2.8.0
   pullPolicy: IfNotPresent
 
 # Pull secret for the private repository, built from OCI Vault secret "dockerhub-pull-token"
