@@ -27,7 +27,9 @@ txtOwnerId: odinux-oke
 # To put Cloudflare's proxy (orange cloud) in front of every record:
 # extraArgs:
 #   - --cloudflare-proxied
-
+#dont publish our privat e IPs (the cluster's internal network) to Cloudflare, only the public IPs of the Load Balancer:
+extraArgs:
+  - --exclude-target-net=10.0.0.0/8
 resources:
   requests: { cpu: 10m, memory: 32Mi }
   limits: { memory: 128Mi }
