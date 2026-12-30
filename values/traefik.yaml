@@ -1,19 +1,21 @@
 # Traefik: the single entry point for HTTP(S) traffic into the cluster.
 
 deployment:
-  replicas: 2
-
-# Spread the two replicas over the two nodes.
-affinity:
-  podAntiAffinity:
-    preferredDuringSchedulingIgnoredDuringExecution:
-      - weight: 100
-        podAffinityTerm:
-          topologyKey: kubernetes.io/hostname
-          labelSelector:
-            matchLabels:
-              app.kubernetes.io/name: traefik
-
+  kind: Deamonset
+# ussing a DaemonSet is simpler than a Deployment with replicas: 2, because we don't have to manage the anti-affinity rules ourselves.
+#  replicas: 2
+#
+## Spread the two replicas over the two nodes.
+#affinity:
+#  podAntiAffinity:
+#    preferredDuringSchedulingIgnoredDuringExecution:
+#      - weight: 100
+#        podAffinityTerm:
+#          topologyKey: kubernetes.io/hostname
+#          labelSelector:
+#            matchLabels:
+#              app.kubernetes.io/name: traefik
+#
 ingressClass:
   enabled: true
   isDefaultClass: true
