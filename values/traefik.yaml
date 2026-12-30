@@ -1,7 +1,7 @@
 # Traefik: the single entry point for HTTP(S) traffic into the cluster.
 
 deployment:
-  kind: Deamonset
+  kind: DaemonSet
 # ussing a DaemonSet is simpler than a Deployment with replicas: 2, because we don't have to manage the anti-affinity rules ourselves.
 #  replicas: 2
 #
