@@ -58,6 +58,104 @@ clusterEvents:
 podLogsViaLoki:
   enabled: true
   collector: alloy-logs
+  # ftvonb only: give the pod logs the same labels the local Alloy adds
+  # (FREETV/Prometheus/alloy/config.alloy), so the Onboarding dashboard's log panel
+  # and "View logs" links work for local and cluster runs alike:
+  #   service = ftvonb (monitor container) | smsreciver | rabbitmq
+  #   env     = oke   (local runs: env=local)
+  #   event   = failure | alert | site | gateway | card | sms | other  (from the line text)
+  #   structured metadata flow/step/reason from "FAILURE: flow=.. step=.. reason=.." lines
+  # Keep the event rules in step with the local config.alloy.
+  # Other namespaces are untouched: every rule below is limited to namespace="ftvonb".
+  extraLogProcessingStages: |
+    // Playwright's "request_failed: type=<class ...>" lines carry no URL - noise.
+    stage.match {
+      selector            = "{namespace=\"ftvonb\"} |~ \"^request_failed: type=\""
+      action              = "drop"
+      drop_counter_reason = "request_failed_noise"
+    }
+
+    stage.match {
+      selector = "{namespace=\"ftvonb\"}"
+      stage.static_labels {
+        values = { env = "oke", event = "other" }
+      }
+    }
+
+    stage.match {
+      selector = "{namespace=\"ftvonb\", container=\"monitor\"}"
+      stage.static_labels {
+        values = { service = "ftvonb" }
+      }
+    }
+
+    stage.match {
+      selector = "{namespace=\"ftvonb\", container=\"smsreciver\"}"
+      stage.static_labels {
+        values = { service = "smsreciver" }
+      }
+    }
+
+    stage.match {
+      selector = "{namespace=\"ftvonb\", container=\"rabbitmq\"}"
+      stage.static_labels {
+        values = { service = "rabbitmq" }
+      }
+    }
+
+    // event: later rules win (same order as the local config.alloy).
+    stage.match {
+      selector = "{namespace=\"ftvonb\", event=\"other\"} |~ \"SMS timeout|waiting for SMS|Got SMS code|Did not receive SMS\""
+      stage.static_labels {
+        values = { event = "sms" }
+      }
+    }
+
+    stage.match {
+      selector = "{namespace=\"ftvonb\"} |~ \"CARD REJECTED|Card rejected\""
+      stage.static_labels {
+        values = { event = "card" }
+      }
+    }
+
+    stage.match {
+      selector = "{namespace=\"ftvonb\"} |~ \"PAYMENT GATEWAY\""
+      stage.static_labels {
+        values = { event = "gateway" }
+      }
+    }
+
+    stage.match {
+      selector = "{namespace=\"ftvonb\"} |~ \"^SITE (PROBE|SERVER ERROR|CRITICAL)|Site health check\""
+      stage.static_labels {
+        values = { event = "site" }
+      }
+    }
+
+    stage.match {
+      selector = "{namespace=\"ftvonb\"} |~ \"^FAILURE:|Subscription failed|Cancellation failed|Error occurred\""
+      stage.static_labels {
+        values = { event = "failure" }
+      }
+    }
+
+    stage.match {
+      selector = "{namespace=\"ftvonb\"} |~ \"ALERT\""
+      stage.static_labels {
+        values = { event = "alert" }
+      }
+    }
+
+    // "FAILURE: flow=registration step=sms reason=sms_timeout" -> structured metadata
+    stage.match {
+      selector = "{namespace=\"ftvonb\"} |~ \"^FAILURE: \""
+      stage.regex {
+        expression = "^FAILURE: flow=(?P<flow>\\S+) step=(?P<step>\\S+) reason=(?P<reason>\\S+)"
+      }
+      stage.structured_metadata {
+        values = { flow = "", step = "", reason = "" }
+      }
+    }
 
 # Scrape any pod/service annotated with k8s.grafana.com/scrape: "true"
 # (the ftvonb monitor's :8000/metrics will use this).
