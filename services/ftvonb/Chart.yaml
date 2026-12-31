@@ -3,4 +3,4 @@ name: ftvonb
 description: freetv.tv onboarding monitor - registration/cancellation monitor, SMS webhook receiver and RabbitMQ
 type: application
 version: 0.1.0
-appVersion: "2.8.1"
+appVersion: "2.8.2"

@@ -3,7 +3,7 @@
 # (built by the ftvonb repo's release workflow on a vX.Y.Z tag).
 image:
   repository: docker.io/odinxux/ftvonb-monitor
-  version: "2.8.1"            # release to run -> tags monitor-2.8.0 / smsreciver-2.8.0
+  version: "2.8.2"            # release to run -> tags monitor-2.8.0 / smsreciver-2.8.0
   pullPolicy: IfNotPresent
 
 # Pull secret for the private repository, built from OCI Vault secret "dockerhub-pull-token"
@@ -31,7 +31,7 @@ monitor:
     HEADLESS: "true"
     HTTP_SERVER_PORT: "8000"
     RABBITMQ_HOST: rabbitmq
-    JOB_TIME_MINUTES: "4"
+    JOB_TIME_MINUTES: "10"
     JOB_INTERVAL_MINUTES: "1"
     SMS_TIMEOUT_SECONDS: "30"                # seconds to wait for the SMS code (Twilio webhook)
     # failure screenshots -> oci://ftvonb-debug/oke/<flow>/<date>/ (needs DEBUG_BUCKET_PAR_URL,
